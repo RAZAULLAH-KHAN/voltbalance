@@ -1,0 +1,49 @@
+# VoltBalance default configuration — the single source of numbers.
+# Values tagged [A1]/[A2] come from the proposal / Assignment 2; everything else is an [ASSUMPTION] (see docs 04 §2).
+meta: {name: default, version: 1}
+time: {slots: 48, slot_minutes: 30}                       # [A1, A2] 48 half-hour slots
+gpus:                                                      # counts [A1, A2]; power/throughput [ASSUMPTION]
+  H100: {count: 32, tdp_w: 700, idle_w: 70, thr_infer: 2.5, thr_train: 2.5}
+  A100: {count: 64, tdp_w: 400, idle_w: 50, thr_infer: 1.0, thr_train: 1.0}
+  L4:   {count: 96, tdp_w: 72,  idle_w: 16, thr_infer: 0.45, thr_train: 0.0}
+power_levels:                 # power fraction -> speed fraction  (levels [A1, A2]; speeds [ASSUMPTION])
+  "1.0": 1.00
+  "0.8": 0.90
+  "0.6": 0.75
+power_limit:
+  normal_kw: 45.0
+  reduced_kw: 30.0
+  reduced_slots: [34, 41]     # 17:00–21:00 [A1, A2]
+carbon:
+  hourly_g_per_kwh: [480, 475, 470, 465, 460, 455, 440, 420, 390, 340, 300, 275,
+                     260, 265, 285, 320, 380, 450, 540, 560, 555, 530, 505, 490]
+  noise_actual_pct: 3
+  forecast_error_pct: 5
+demand:
+  urgent: {base_wu: 22, peak_wu: 58, peak_hours: [18, 21], noise_pct: 8, forecast_error_pct: 10, safety_margin: 0.10}
+  flexible: {mean_wu: 18, noise_pct: 15, max_delay_slots: 6}
+jobs:                         # 8 training jobs [A1, A2]; release/deadline are slot indexes (inclusive)
+  list:
+    - {id: J1, release: 0,  deadline: 16, work_wu: 200, max_gpus: 16, types: [H100, A100]}
+    - {id: J2, release: 0,  deadline: 24, work_wu: 400, max_gpus: 32, types: [H100, A100]}
+    - {id: J3, release: 4,  deadline: 20, work_wu: 150, max_gpus: 16, types: [H100, A100]}
+    - {id: J4, release: 8,  deadline: 40, work_wu: 500, max_gpus: 32, types: [H100, A100]}
+    - {id: J5, release: 12, deadline: 36, work_wu: 300, max_gpus: 24, types: [H100, A100]}
+    - {id: J6, release: 16, deadline: 47, work_wu: 450, max_gpus: 32, types: [H100, A100]}
+    - {id: J7, release: 20, deadline: 44, work_wu: 250, max_gpus: 16, types: [H100, A100]}
+    - {id: J8, release: 28, deadline: 47, work_wu: 250, max_gpus: 16, types: [H100, A100]}
+  jitter: {work_pct: 10, release_slots: 1}
+  restart_cost_wu: 5
+voltbalance:
+  horizon_slots: 8
+  weights: {flex_backlog: 0.002, restart: 0.05, urgent_slack: 1000, power_slack: 1000, deadline_slack: 100,
+            flex_late_slack: 10, energy_tiebreak: 0.0001}
+  pace_safety: 0.7
+  aggregate_capacity_frac: 0.6   # C12b: share of the H100+A100 training capacity assumed usable after the window
+solver: {threads: 1, time_limit_s: 20, mip_rel_gap: 0.01, random_seed: 0, mip_max_nodes: null}
+experiment:
+  schedulers: [fifo, reactive, cadf, voltbalance]
+  conditions: [normal, reduced]
+  seeds: [1, 2, 3, 4, 5]
+  workers: [1, 2, 4, 8]
+  reps: 3
