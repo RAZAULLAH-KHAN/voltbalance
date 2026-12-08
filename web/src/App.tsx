@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { GuideDrawer, WelcomeCard } from "./components/GuideDrawer";
 import { Icon } from "./components/ui";
+import { STATIC_DEMO } from "./api/client";
 import { Tour, startTour } from "./components/Tour";
 import { useSystem } from "./hooks/useSystem";
 import Overview from "./pages/Overview";
@@ -86,7 +87,9 @@ export default function App() {
         </header>
         <main className="content">
           <WelcomeCard />
-          {reviewer && <div className="banner warn"><Icon name="info" /> Reviewer mode: viewing only. Run, edit and delete controls are hidden; exports still work.</div>}
+          {reviewer && <div className="banner warn"><Icon name="info" /> {STATIC_DEMO
+            ? "Online demo: a read-only copy of our real results. Everything can be viewed and exported; to run new simulations, run the project locally."
+            : "Reviewer mode: viewing only. Run, edit and delete controls are hidden; exports still work."}</div>}
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/scenario" element={<ScenarioPage />} />

@@ -7,7 +7,23 @@ export class ApiError extends Error {
   }
 }
 
+/** Online demo build (VITE_STATIC=1): answers come from a read-only snapshot (scripts/export_static.py). */
+export const STATIC_DEMO = import.meta.env.VITE_STATIC === "1";
+
+/** File name of a saved answer; must match key() in scripts/export_static.py. */
+export const staticKey = (p: string) =>
+  p.replace(/[^A-Za-z0-9.-]/g, (c) => "_" + c.charCodeAt(0).toString(16).padStart(2, "0"));
+
+async function staticReq<T>(method: string, path: string): Promise<T> {
+  if (method !== "GET")
+    throw new ApiError(403, "This is the read-only online demo. Run the project locally (vb serve) to start new experiments.");
+  const res = await fetch(`/static-api/${staticKey(path)}.json`);
+  if (!res.ok) throw new ApiError(404, "Not included in the online demo snapshot.");
+  return res.json() as Promise<T>;
+}
+
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (STATIC_DEMO) return staticReq<T>(method, path);
   const res = await fetch(`/api${path}`, {
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,

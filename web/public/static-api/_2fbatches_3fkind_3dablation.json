@@ -1,0 +1,1 @@
+[{"id":"b-20261128-171509-441e88","kind":"ablation","grid_hash":"53b42543c7b2","backend":"pool","mode":"dynamic","task_order":"longest_first","workers":6,"status":"done","n_tasks":50,"wall_time_s":162.68470230000094,"verify_status":"n/a","benchmark_id":null,"created_at":"2026-11-28T17:15:09","finished_at":"2026-11-28T17:17:52"}]
